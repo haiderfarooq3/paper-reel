@@ -3,15 +3,17 @@
 // older bash version of the same commands; its check and export now run this file).
 //   paper-reel doctor                              check every dependency, print the fix for anything missing
 //   paper-reel new <piece> [--from starter|khan-skill|mohenjo-daro]   copy the starter (or an example)
-//   paper-reel voice <piece> [--voice am_michael] [--speed 1.32] [--only id1,id2]   Kokoro takes, then word times
+//   paper-reel voice <piece> [--voice Miles] [--speed 1.25] [--only id1,id2] [--seed 1] [--engine kokoro]
+//                                                  one take per line (Phonon), then word times; voice --setup installs Phonon
 //   paper-reel build <piece>                       assemble index.html (style + kit + scenes + voice)
 //   paper-reel still <piece> <t1,t2,..> <out.png> [--scale 0.4]   render frames to look at
 //   paper-reel check <piece> [video.mp4]           ends in CHECK: PASS or CHECK: FAIL (exit code 0 or 1)
 //   paper-reel export <piece> [out.mp4] [--force]  check the piece, render 1080x1920 at -14 LUFS, check the file
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
+import { speak, setup, voiceDoctor } from '../tools/narrator.mjs';
 const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), T = path.join(SKILL, 'tools'), HOME = os.homedir(), WIN = process.platform === 'win32';
-const [cmd = 'help', ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : d; }, has = (k) => rest.includes('--' + k), pos = rest.filter((x, i) => !x.startsWith('--') && !(i && ['--from', '--voice', '--speed', '--only', '--scale'].includes(rest[i - 1])));
+const [cmd = 'help', ...rest] = process.argv.slice(2), opt = (k, d) => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : d; }, has = (k) => rest.includes('--' + k), pos = rest.filter((x, i) => !x.startsWith('--') && !(i && ['--from', '--voice', '--speed', '--only', '--scale', '--seed', '--engine'].includes(rest[i - 1])));
 const exists = (p) => { try { return fs.existsSync(p); } catch { return false; } }, first = (...p) => p.find((q) => q && exists(q)), WC = path.join(HOME, '.cache', 'whisper');
 // where things are on this computer: KOKORO_PY, KOKORO_DIR, WHISPER_CLI and WHISPER_MODEL, or the same in local.json next to
 // SKILL.md (not in git): { "kokoroPy": "...", "kokoroDir": "...", "whisperCli": "...", "whisperModel": "..." }
@@ -34,8 +36,10 @@ switch (cmd) {
     line(!!chrome && exists(chrome), 'chromium for playwright', `cd '${SKILL}'${and}npx playwright install chromium`);
     line(quiet(env.WHISPER_CLI, ['-h']), `whisper-cli (${env.WHISPER_CLI})`, WIN ? `download whisper-bin-x64.zip from a build on https://github.com/ggml-org/whisper.cpp/releases, unzip it, and put whisper-cli.exe and all its .dll files in ${WC}` : 'brew install whisper-cpp');
     line(exists(env.WHISPER_MODEL), `whisper model (${env.WHISPER_MODEL})`, `${mk(path.dirname(env.WHISPER_MODEL))}${and}${get(HF, env.WHISPER_MODEL)}`);
-    line(quiet(PY, ['-c', 'import kokoro_onnx, soundfile, espeakng_loader']), `kokoro python (${PY})`, `${WIN ? 'python' : 'python3'} -m venv '${VENV}'${and}${WIN ? '& ' : ''}'${VPY}' -m pip install kokoro-onnx soundfile   (or set KOKORO_PY, or "kokoroPy" in local.json, to a python that has them)`);
-    line(exists(path.join(env.KOKORO_DIR, 'models', 'kokoro-v1.0.onnx')) && exists(path.join(env.KOKORO_DIR, 'voices', 'voices-v1.0.bin')), `kokoro model files (${env.KOKORO_DIR})`, `${mk(km)}${and}${mk(kv)}${and}${get(`${KO}/kokoro-v1.0.onnx`, path.join(km, 'kokoro-v1.0.onnx'))}${and}${get(`${KO}/voices-v1.0.bin`, path.join(kv, 'voices-v1.0.bin'))}`);
+    if (!voiceDoctor({ cli: fileURLToPath(import.meta.url), kokoroPy: PY, kokoro: [
+      [quiet(PY, ['-c', 'import kokoro_onnx, soundfile, espeakng_loader']), `kokoro python (${PY})`, `${WIN ? 'python' : 'python3'} -m venv '${VENV}'${and}${WIN ? '& ' : ''}'${VPY}' -m pip install kokoro-onnx soundfile   (or set KOKORO_PY, or "kokoroPy" in local.json, to a python that has them)`],
+      [exists(path.join(env.KOKORO_DIR, 'models', 'kokoro-v1.0.onnx')) && exists(path.join(env.KOKORO_DIR, 'voices', 'voices-v1.0.bin')), `kokoro model files (${env.KOKORO_DIR})`, `${mk(km)}${and}${mk(kv)}${and}${get(`${KO}/kokoro-v1.0.onnx`, path.join(km, 'kokoro-v1.0.onnx'))}${and}${get(`${KO}/voices-v1.0.bin`, path.join(kv, 'voices-v1.0.bin'))}`],
+    ] })) ok = false;
     line(fs.readdirSync(path.join(SKILL, 'styles', 'paper-reel', 'fonts')).some((f) => f.endsWith('.ttf')), 'fonts (Poppins, Besley: in the skill)', 'copy them back into styles/paper-reel/fonts/');
     console.log(ok ? 'all good' : 'fix the MISSING lines above'); process.exit(ok ? 0 : 1); }
   case 'new': { const dest = pos[0], from = opt('from', 'starter'), src = [path.join(SKILL, 'templates', from), path.join(SKILL, 'examples', from)].find(exists);
@@ -43,7 +47,8 @@ switch (cmd) {
     fs.mkdirSync(path.dirname(path.resolve(dest)), { recursive: true }); fs.cpSync(src, dest, { recursive: true, filter: (p) => !/(^|[\\/])(renders|frames[^\\/]*|index\.html|sources\.md)$/.test(p) && !(from !== 'starter' && /(voice\.json|\.wav)$/.test(p)) });
     fs.writeFileSync(path.join(dest, 'sources.md'), `# ${path.basename(path.resolve(dest))}: sources\n\nTODO: list where every fact comes from (2 or more different sites), or keep the first line below and delete the rest, this line too.\n\nNo facts to check: ...\n\nChecked: ${new Date().toLocaleDateString('en-CA')}\n- https://... (what it says)\n- https://... (what it says)\n`);
     console.log(`new piece: ${dest} (from ${from}). Next: edit voice/script.json and src/scenes.js, fill in sources.md, then: paper-reel voice ${dest}`); process.exit(0); }
-  case 'voice': { const p = need(pos[0], 'usage: paper-reel voice <piece>'); let s = run(PY, ['-u', path.join(T, 'kokoro_lines.py'), p, '--voice', opt('voice', 'am_michael'), '--speed', opt('speed', '1.32'), ...(opt('only') ? ['--only', opt('only')] : [])]); if (s) process.exit(s); s = node('voice.mjs', [p]); if (s) process.exit(s); process.exit(node('align.mjs', [p])); }
+  case 'voice': { if (has('setup')) process.exit(setup(PY)); const piece = need(pos[0], 'usage: paper-reel voice <piece> [--voice Miles] [--speed 1.25] [--only ids] [--engine kokoro], or paper-reel voice --setup');
+    const s = has('say') ? node('voice.mjs', [piece, '--scratch']) : speak({ piece, opt, cli: fileURLToPath(import.meta.url), kokoroPy: PY, kokoroEnv: env, phonon: { voice: 'Miles', speed: 1.25 }, kokoro: { voice: 'am_michael', speed: 1.32 } }) || node('voice.mjs', [piece]); process.exit(s || node('align.mjs', [piece])); }   // --say: the voice of the Mac, to try things out
   case 'build': process.exit(node('build.mjs', [need(pos[0], 'usage: paper-reel build <piece>')]));
   case 'still': { const num = (x) => /^[\d.,]+$/.test(x), p = pos[0], ts = pos.slice(1).filter(num).join(','), out = pos.slice(1).find((x) => !num(x)); /* PowerShell splits 2,6,10 into three words */ if (!p || !ts || !out) { console.error('usage: paper-reel still <piece> <t1,t2,..> <out.png> [--scale 0.4]'); process.exit(2); } const s = node('build.mjs', [p]); if (s) process.exit(s); process.exit(node('still.mjs', [p, ts, out, '--scale', opt('scale', '0.4')])); }
   case 'check': process.exit(node('check.mjs', rest));
@@ -53,5 +58,5 @@ switch (cmd) {
     if (node('export.mjs', [p, '--workers', process.env.WORKERS || '3', '--no-captions']) || !exists(path.join(R, 'final.mp4'))) { console.error('the export failed'); process.exit(1); } fs.rmSync(path.join(p, 'frames'), { recursive: true, force: true });
     if (out !== path.join(R, 'final.mp4')) { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.copyFileSync(path.join(R, 'final.mp4'), out); if (exists(path.join(R, 'captions.srt'))) fs.copyFileSync(path.join(R, 'captions.srt'), out.replace(/\.mp4$/i, '.srt')); }
     console.log(`\nthe video: ${out}`); process.exit(node('check.mjs', [p, out, '--every', '12'])); }
-  default: console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 10).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  default: console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 11).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
 }

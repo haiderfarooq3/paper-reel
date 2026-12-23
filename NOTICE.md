@@ -2,11 +2,15 @@
 
 `kit/` (core.js, morph.js, board.js, score-head.js, score-tail.js) and `tools/` (build, still, tile, textcheck, export, gpu, voice, storyboard) are vendored from **animate** by cth9191 (https://github.com/cth9191/animate), MIT License. `tools/voice.mjs` was changed to skip faster-whisper unless `REEL_FASTER_WHISPER=1` is set.
 
-New in paper-reel: `styles/paper-reel/kit.js`, `styles/paper-reel/history.js`, `tools/kokoro_lines.py`, `tools/align.mjs`, `tools/check.mjs`, `tools/qa.mjs`, `tools/mix.mjs`, `tools/words.mjs`, `bin/paper-reel.mjs`, `bin/reel`, `templates/starter`, `examples/khan-skill`, `examples/mohenjo-daro`. `tools/build.mjs` and `tools/export.mjs` from animate were changed: fonts are embedded in every piece, the voice, music and effects are mixed separately, and captions are written as an .srt file.
+New in paper-reel: `styles/paper-reel/kit.js`, `styles/paper-reel/history.js`, `tools/kokoro_lines.py`, `tools/phonon_lines.py`, `tools/narrator.mjs`, `tools/align.mjs`, `tools/check.mjs`, `tools/qa.mjs`, `tools/mix.mjs`, `tools/words.mjs`, `bin/paper-reel.mjs`, `bin/reel`, `templates/starter`, `examples/khan-skill`, `examples/mohenjo-daro`. `tools/build.mjs` and `tools/export.mjs` from animate were changed: fonts are embedded in every piece, the voice, music and effects are mixed separately, and captions are written as an .srt file.
 
 Bundled fonts, under the SIL Open Font License 1.1 (the licence files are next to them in `styles/paper-reel/fonts/`): Poppins, copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins); Besley, copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley).
 
-Third-party runtime pieces, installed separately: Kokoro (kokoro-onnx, Apache-2.0), whisper.cpp (MIT), Playwright (Apache-2.0), ffmpeg.
+Third-party runtime pieces, installed separately:
+
+- Phonon, installed separately, for the voice: the `phonon-31m-en` model and its voices by Gradium (Apache-2.0, https://huggingface.co/gradium/phonon-31m-en and https://huggingface.co/gradium/phonon-voices) and the `ptts` package that runs them (MIT or Apache-2.0, https://github.com/gradium-ai/xn-ptts). Only this English 31m model: Gradium's other sizes are CC BY-NC.
+- Kokoro (kokoro-onnx, MIT; Kokoro-82M weights, Apache-2.0), optional, for the older voices and lines that aren't in English.
+- whisper.cpp (MIT), Playwright (Apache-2.0), ffmpeg.
 
 ## animate licence
 

@@ -11,7 +11,7 @@ You make 18–25s vertical reels drawn entirely in code. The voice is the clock:
 Everything runs through one Node command: `REEL="node <this skill dir>/bin/paper-reel.mjs"` (Windows and macOS, plain Node). `bin/reel` is the older bash version of the same commands; its `check` and `export` now run this one. The pieces live in the user's project, e.g. `<project>/pieces/<name>/`.
 
 ## 0. Setup check
-`$REEL doctor` checks node, ffmpeg, Playwright and Chromium, whisper-cli and its model, Kokoro (Python and model files), and the fonts (Poppins and Besley ship in `styles/paper-reel/fonts/` and are embedded in every piece, so a reel looks the same on every computer). Run it first. It prints the exact install command for anything missing; tell the user that command and stop until it's fixed.
+`$REEL doctor` checks node, ffmpeg, Playwright and Chromium, whisper-cli and its model, the narrator, and the fonts (Poppins and Besley ship in `styles/paper-reel/fonts/` and are embedded in every piece, so a reel looks the same on every computer). Run it first. It prints the exact install command for anything missing; tell the user that command and stop until it's fixed. No Phonon yet? `$REEL voice --setup` installs it once (free, Python 3.9 or newer). The older Kokoro voices are optional.
 
 ## 1. Script (approve with the user before drawing)
 6–8 lines, 18–25s total, about 3.5 words/s. The proven arc:
@@ -24,17 +24,21 @@ Everything runs through one Node command: `REEL="node <this skill dir>/bin/paper
 Rules:
 - Every factual claim (stars, prices, features) must be checked from a primary source first: the repo API, the README, the vendor page.
 - Write numbers the way they're said ("over a hundred stars").
-- Avoid words Kokoro mangles; read the align output to catch them. "Mac" came out as "map", so the script said "laptop". "Claude" is heard as "clawed", which is the correct pronunciation.
+- Avoid words the narrator mangles; read the align output to catch them. "Mac" came out as "map", so the script said "laptop". "Claude" is heard as "clawed", which is the correct pronunciation.
 - A line id can't be `voice`.
 
 Put it in `voice/script.json`: `{ "lead": 0.15, "tail": 0.6, "lines": [{ "id": "hook", "text": "...", "after": 0.12 }, ...] }`.
 
 ## 2. Voice + timing
-`$REEL new <project>/pieces/<name>` copies the starter. `--from khan-skill` copies the full worked example instead, `--from mohenjo-daro` the history one (Pakistan, a storyteller instead of the mascot). It also writes a `sources.md` with a TODO in it: the check says FAIL until it lists 2 or more different sites and a `Checked: <date>` line, or the line `No facts to check: ...`. Edit the script, then run `$REEL voice <piece> [--voice am_michael] [--speed 1.32]`:
-- Kokoro writes one take per line. `voice.mjs` joins them into `voice/voice.wav`, and `align.mjs` writes every word's time into `voice.json` using whisper.cpp.
+`$REEL new <project>/pieces/<name>` copies the starter. `--from khan-skill` copies the full worked example instead, `--from mohenjo-daro` the history one (Pakistan, a storyteller instead of the mascot). It also writes a `sources.md` with a TODO in it: the check says FAIL until it lists 2 or more different sites and a `Checked: <date>` line, or the line `No facts to check: ...`. Edit the script, then run `$REEL voice <piece> [--voice Miles] [--speed 1.25]`:
+- The narrator writes one take per line. `voice.mjs` joins them into `voice/voice.wav`, and `align.mjs` writes every word's time into `voice.json` using whisper.cpp.
 - Check the `align: N/M words heard` line and the heard text. Fix any mispronounced words by rewording, then rerun just those lines with `--only id1,id2`.
-- Good Kokoro voices: `am_michael` (default, energetic male), `am_fenrir`, `af_heart` (female). Speed 1.25–1.35 hits about 3.5 words/s; 1.2 to 1.25 suits a calm history story.
-- `--say` uses the macOS voice instead. It only works from a normal Terminal, not inside sandboxed agents.
+- **The narrator** is Phonon, a small voice model that runs on the CPU and reads English only. The default here is `Miles` at speed 1.25: he drops low and comes back up, which suits short, playful lines. Others: `Preston` (low, steady, clear: facts, numbers, news, documentary), `Juniper` (a warm woman's voice: gentle and personal stories), `Sterling` (a showman: old newsreels, ads), `Micah` (bright and quick: light, funny videos). Pick one with `--voice`, or put `"voice": "Juniper"` at the top of script.json; a line can have its own `"voice"` and `"speed"`.
+- **One line again:** `--only id1` keeps the voice of the lines around it, and `--seed 2` gives another reading. Put `"seed": 2` on that line in script.json to keep that reading when the whole script is read again.
+- **Kokoro** still reads when a script or `--voice` names a Kokoro voice (`am_michael`, `af_heart`, `bm_george` ...), with `--engine kokoro`, when a line isn't in English (Kokoro then reads it with English sounds), and when Phonon isn't installed.
+- **Speed:** 1.25 gives about 3.5 to 3.8 words a second. 1.15 to 1.2 suits a calm history story, and `Preston` too.
+- Good Kokoro voices, if you want one: `am_michael` (energetic male, at speed 1.32), `am_fenrir`, `af_heart` (female).
+- `--say` uses the macOS voice instead, to try things out. It only works from a normal Terminal, not inside sandboxed agents.
 
 ## 3. Scenes
 Edit `src/scenes.js`: one `SCENES.<line id> = () => { ... }` per line, in that order. To cut again inside a line on a word, add `SPLITS.push([lineId, word, n, sceneKey])` plus `SCENES[sceneKey]`. Sound cues go in `SFX_CUES()`. Read [references/style.md](references/style.md) for the layout grid and the look's rules. The kit API is at the end of this file.
@@ -82,7 +86,7 @@ Worked example: `examples/mohenjo-daro` (8 lines, 23 s, every line with 2 source
 - **Determinism:** seeded `RNG(...)` only; never `Math.random()` or the clock. `$REEL check` verifies it.
 
 ## Gotchas
-- **Kokoro inside sandboxed agents:** phonemizer copies `libespeak-ng.dylib` to a temp folder that macOS refuses to load. `tools/kokoro_lines.py` symlinks the original signed library instead; keep that patch.
+- **Kokoro inside sandboxed agents** (Phonon doesn't have this problem)**:** phonemizer copies `libespeak-ng.dylib` to a temp folder that macOS refuses to load. `tools/kokoro_lines.py` symlinks the original signed library instead; keep that patch.
 - **faster-whisper** can hang in sandboxes. The timing uses whisper.cpp (`tools/align.mjs`, model at `~/.cache/whisper/ggml-base.en.bin`, override with `WHISPER_MODEL`).
 - **Old copies of the style:** `build.mjs` uses a `styles/paper-reel/` folder beside or above the piece before this skill's copy. Delete or refresh any old copy in the project.
 - **Name clashes:** `kit/core.js` and `kit/morph.js` already define many short top-level names (`smooth`, `grain`, `ink`, `burst`, `push`, `layer`, `W`, `H`, `F`, `B`…), so prefix your own scene helpers. A clash shows up as a `syntax error` at build.

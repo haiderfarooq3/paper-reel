@@ -8,7 +8,7 @@ A Claude Code skill that makes faceless 9:16 explainer reels in a cut-paper styl
 
 Write-up: [paper-reel: a free Claude Code skill that draws cut-paper explainer reels from one prompt](https://haiderfarooq.dev/blog/paper-reel-explainer-reels-in-code). How the skill explains itself, on YouTube: [wide cut](https://youtu.be/c6hUOxt4eXg) and [Short](https://www.youtube.com/shorts/HXAgpEai8pA).
 
-Everything is drawn in code and runs on your own computer, Windows or macOS: Kokoro for the voice, whisper.cpp for word timing, an HTML canvas, Playwright and ffmpeg. No API keys, no accounts, no editor.
+Everything is drawn in code and runs on your own computer, Windows or macOS: Phonon for the voice (or Kokoro), whisper.cpp for word timing, an HTML canvas, Playwright and ffmpeg. No API keys, no accounts, no editor.
 
 ## How it stays in sync
 
@@ -27,7 +27,7 @@ SCENES.free = () => {
 
 ## Install
 
-You need Windows or macOS, Node 18 or newer, ffmpeg, whisper.cpp and Python (for the voice). On Windows you don't need Git Bash or WSL.
+You need Windows or macOS, Node 18 or newer, ffmpeg, whisper.cpp and Python 3.9 or newer (for the voice). On Windows you don't need Git Bash or WSL.
 
 macOS:
 
@@ -35,6 +35,7 @@ macOS:
 git clone https://github.com/haiderfarooq3/paper-reel "$HOME/.claude/skills/paper-reel"
 cd "$HOME/.claude/skills/paper-reel" && npm install && npx playwright install chromium
 brew install ffmpeg whisper-cpp
+node bin/paper-reel.mjs voice --setup
 node bin/paper-reel.mjs doctor
 ```
 
@@ -44,12 +45,13 @@ Windows (PowerShell):
 git clone https://github.com/haiderfarooq3/paper-reel "$HOME/.claude/skills/paper-reel"
 cd "$HOME/.claude/skills/paper-reel"; npm install; npx playwright install chromium
 winget install Gyan.FFmpeg
+node bin/paper-reel.mjs voice --setup
 node bin/paper-reel.mjs doctor
 ```
 
 For whisper.cpp on Windows, download `whisper-bin-x64.zip` from a build on its [releases page](https://github.com/ggml-org/whisper.cpp/releases), unzip it, and put `whisper-cli.exe` with all its `.dll` files in `.cache\whisper` in your user folder.
 
-`doctor` checks every piece and prints the exact command for anything missing: the whisper model, a Python with `kokoro-onnx`, and the Kokoro model files. The fonts are in the repo. It is tested on Windows 11, and GitHub renders the example on a Mac after every change.
+`voice --setup` installs the narrator, Phonon, once (free, about 100 MB with its model). `doctor` checks every piece and prints the exact command for anything missing, such as the whisper model. The older Kokoro voices are optional; `doctor` says how to get them too. The fonts are in the repo. It is tested on Windows 11, and GitHub renders the example on a Mac after every change.
 
 ## Use
 
@@ -76,6 +78,18 @@ The check looks at the text (whole, not on other text, clear of the phone's butt
 For history and travel stories there is a second set of paper parts, [history.js](styles/paper-reel/history.js): a storyteller instead of the mascot, old streets, wells, mountains and rivers. The worked example is [examples/mohenjo-daro](examples/mohenjo-daro).
 
 [SKILL.md](SKILL.md) is the full reference: the script arc, the scene rules, the kit API and the gotchas. [references/style.md](references/style.md) has the palette and layout grid.
+
+## The voice
+
+The narrator is [Phonon](https://huggingface.co/gradium/phonon-31m-en), a small open voice model that runs on your own CPU. It reads English only. The model and its voices are Apache 2.0, so you can use them in paid work too.
+
+- `Miles` (the default here): drops low and comes back up. For stories, twists, how things work
+- `Preston`: low, steady, clear. For facts, numbers, news, documentary
+- `Juniper`: a warm woman's voice. For gentle and personal stories
+- `Sterling`: a showman. For old newsreels, ads
+- `Micah`: bright and quick. For light, funny videos
+
+Pick one with `--voice Preston`, or put `"voice": "Preston"` at the top of `voice/script.json`. The older Kokoro voices still work: name one (`--voice am_michael`) or add `--engine kokoro`. A script that already names a Kokoro voice keeps it. A line that isn't in English goes to Kokoro too, which reads it with English sounds.
 
 ## Credits
 
