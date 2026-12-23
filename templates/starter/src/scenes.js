@@ -21,7 +21,7 @@ SCENES.hook = () => {   // a classroom: the prompt types, the board writes, a co
   prClock(960, 1020, 70, 10, 10 + TT * 6, 'clk1');
   pp(pR(110, 1470, 230, 40, 4), PR.blue, { key: 'bk1', sb: 8, sy: 4 }); pp(pR(124, 1432, 200, 40, 4), PR.mustard, { key: 'bk2', sb: 8, sy: 4 });
   pp(pE(212, 1392, 40, 36), PR.red, { key: 'apple', sb: 8, sy: 4 });
-  prCounter('REELS MADE', countUp(t0 + 0.3, 3.0, 1, 9), 860, 640, { w: 290, h: 186, rot: 0.04, s: popS(t0 + 0.15) });
+  prCounter('REELS MADE', countUp(t0 + 0.3, 3.0, 1, 9), 800, 640, { w: 290, h: 186, rot: 0.04, s: popS(t0 + 0.15) });
   clawd(CLAWD_X, CLAWD_Y, { hat: 'mortar', key: 'c1', hold: propStick(-0.75), mood: TT > t0 + 2.6 ? 'happy' : 'neutral', look: -14 });
   prSign('ANY TOPIC, PAPER STYLE');
   prTerm('/paper-reel how tides work', ev(t0 + 0.15, 1.6));
