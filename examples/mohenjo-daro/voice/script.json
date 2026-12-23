@@ -1,0 +1,54 @@
+{
+ "lead": 0.12,
+ "tail": 0.45,
+ "lines": [
+  {
+   "id": "hook",
+   "text": "This city had covered drains, four and a half thousand years ago.",
+   "after": 0.1,
+   "file": "hook.wav"
+  },
+  {
+   "id": "where",
+   "text": "It's Mohenjo-daro, in Sindh, on the bank of the Indus.",
+   "after": 0.1,
+   "file": "where.wav"
+  },
+  {
+   "id": "brick",
+   "text": "Straight streets, and baked bricks all made to the same proportions.",
+   "after": 0.1,
+   "file": "brick.wav"
+  },
+  {
+   "id": "wells",
+   "text": "They dug about seven hundred wells.",
+   "after": 0.1,
+   "file": "wells.wav"
+  },
+  {
+   "id": "drain",
+   "text": "Waste water ran down brick drains, with covers you could lift off to clean them.",
+   "after": 0.1,
+   "file": "drain.wav"
+  },
+  {
+   "id": "pool",
+   "text": "There was even a public pool, twelve metres long.",
+   "after": 0.12,
+   "file": "pool.wav"
+  },
+  {
+   "id": "unread",
+   "text": "And the wild part? Nobody can read their writing.",
+   "after": 0.12,
+   "file": "unread.wav"
+  },
+  {
+   "id": "ask",
+   "text": "So what would you ask the people of",
+   "after": 0.05,
+   "file": "ask.wav"
+  }
+ ]
+}

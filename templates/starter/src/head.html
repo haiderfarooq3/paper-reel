@@ -23,7 +23,7 @@ const FPS = 30, W = 1080, H = 1920;
 const DURATION = VOICE.duration;
 const NFRAMES = Math.round(DURATION * FPS);
 const LOOP_T = NFRAMES / FPS;
-const SAFE = { top: 120, bottom: 300, right: 120 };
+const SAFE = { top: 120, bottom: 380, right: 140 };   // keep words out of the phone's caption and buttons
 const HAND = '"Chalkboard SE", "Comic Sans MS", cursive';
 const CX = 540;
 const VL = (id) => VOICE.lines.find((l) => l.id === id);

@@ -53,6 +53,8 @@ for (const p of parts) {
   const file = resolve(p);
   if (!fs.existsSync(file)) { console.error(`missing part: ${p} (${file})`); process.exit(1); }
   out += fs.readFileSync(file, 'utf8').replace(/\s*$/, '\n');
+  // a style can be split over several files: kit.js first, then every other .js beside it (e.g. history.js)
+  if (p === 'style') for (const f of fs.readdirSync(path.dirname(file)).filter((n) => n.endsWith('.js') && n !== 'kit.js').sort()) out += fs.readFileSync(path.join(path.dirname(file), f), 'utf8').replace(/\s*$/, '\n');
 }
 const m = out.match(/<script>([\s\S]*)<\/script>/);
 if (!m) { console.error('no <script> block found'); process.exit(1); }
@@ -84,10 +86,24 @@ if (inject.length) {
   const at = out.indexOf('"use strict";') >= 0 ? out.indexOf('"use strict";') + '"use strict";'.length : out.indexOf('<script>') + '<script>'.length;
   out = out.slice(0, at) + '\n' + inject.join('\n') + out.slice(at);
 }
-// with assets, tools wait until the images are decoded: window.renderFrame appears only then
-if (assetFiles.length) {
+// ---- the style's own fonts (styles/<name>/fonts/*.ttf|otf|woff2): embedded, so the piece looks the same on every computer.
+// The file name says family and weight: Poppins-ExtraBold.ttf = Poppins 800, Besley-Variable.ttf = Besley 400 to 900
+const FONT_DIR = path.join(styleDir(styleName), 'fonts'), WEIGHTS = { thin: 100, extralight: 200, light: 300, regular: 400, medium: 500, semibold: 600, bold: 700, extrabold: 800, black: 900, variable: '400 900' };
+const fontFiles = fs.existsSync(FONT_DIR) ? fs.readdirSync(FONT_DIR).filter((n) => /\.(ttf|otf|woff2)$/i.test(n)).sort() : [], loads = [];
+if (fontFiles.length) {
+  const faces = [];
+  for (const n of fontFiles) {
+    const [, fam, w = 'regular', ext] = /^(.+?)(?:-([A-Za-z]+))?\.(\w+)$/.exec(n), weight = WEIGHTS[w.toLowerCase()] ?? 400, fmt = { ttf: 'truetype', otf: 'opentype', woff2: 'woff2' }[ext.toLowerCase()];
+    faces.push('@font-face{font-family:"' + fam + '";font-weight:' + weight + ';src:url(data:font/' + ext.toLowerCase() + ';base64,' + fs.readFileSync(path.join(FONT_DIR, n)).toString('base64') + ') format("' + fmt + '")}');
+    for (const q of String(weight).split(' ')) loads.push(`document.fonts.load('${q} 40px "${fam}"')`);
+  }
+  out = out.replace('</head>', () => '<style>/* fonts embedded by tools/build.mjs: ' + fontFiles.join(', ') + ' */\n' + faces.join('\n') + '\n</style>\n</head>');
+}
+// tools wait until the fonts are loaded and the images are decoded: window.renderFrame appears only then
+if (loads.length || assetFiles.length) {
   const end = out.lastIndexOf('</script>');
-  out = out.slice(0, end) + `// ---- hold renderFrame until the assets are decoded (export, review and tile wait for it)\n{ const rf = window.renderFrame; window.renderFrame = undefined; window.ASSETS_READY.then(() => { window.renderFrame = rf; }); }\n` + out.slice(end);
+  const ready = [loads.length ? 'window.FONTS_READY = Promise.all([' + loads.join(', ') + ']).then((r) => { window.FONTS_OK = r.every((f) => f.length > 0); })' : null, assetFiles.length ? 'window.ASSETS_READY' : null].filter(Boolean);
+  out = out.slice(0, end) + '// ---- hold renderFrame until the fonts are loaded and the assets are decoded (export, check and tile wait for it)\n{ const rf = window.renderFrame; window.renderFrame = undefined; Promise.all([' + ready.join(', ') + ']).then(() => { window.renderFrame = rf; }); }\n' + out.slice(end);
 }
 const m2 = out.match(/<script>([\s\S]*)<\/script>/);
 try { new vm.Script(m2[1], { filename: 'index.html' }); } catch (e) { console.error('syntax error:', e.message); process.exit(1); }

@@ -28,14 +28,15 @@ Change the wall colour every scene (slate, navy `#2b3b5e`, plum `#583656`, teal 
 | 140–296 | the sign (x 70–930; a navy card offset up and right behind it) |
 | 322–400 | the terminal bar (optional) |
 | 420–1300 | the scene's hero props (boards, cards, screens) |
-| 1450–1600 | **caption chips**, from x 70 and wrapping at x 930. Keep other text out of this band |
+| 1290–1530 | **caption chips**: the last row at y 1470, a second row above it, from x 70 and wrapping at x 930. Keep other text out of this band |
 | 1260–1860 | the mascot: body centre x about 880 (cropped by the right edge), legs from y about 1640 |
-| > 1620, x > 960 | phone UI (likes, comments, caption). No text there |
+| > 1540, x > 940 | phone UI (likes, comments, caption). No text there; the check fails on it |
 
 ## Type
-- Headline: Avenir Next 800, 66px, fitted to width, navy. Kicker: 22px 800, green.
-- Chips: SuperClarendon 700, 70px, cream on salmon paper, rotated ±0.01–0.04, popping in on each word.
-- Terminal: Avenir Next 600, 34px, with an orange block cursor and the Claude spark icon.
+- Headline: Poppins 800, 66px, fitted to width, navy. Kicker: 30px 800, green. Counter labels: up to 34px.
+- Chips: Besley 700 (a Clarendon), 70px, cream on salmon paper, rotated ±0.01–0.04, popping in on each word.
+- Terminal: Poppins 600, 34px, with an orange block cursor and the Claude spark icon.
+- Poppins and Besley are free (OFL) and ship in `styles/paper-reel/fonts/`; build.mjs embeds them, so every computer draws the same letters.
 - Chalk: Chalkduster. Mono: Menlo.
 
 ## Rhythm

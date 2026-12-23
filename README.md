@@ -8,7 +8,7 @@ A Claude Code skill that makes faceless 9:16 explainer reels in a cut-paper styl
 
 Write-up: [paper-reel: a free Claude Code skill that draws cut-paper explainer reels from one prompt](https://haiderfarooq.dev/blog/paper-reel-explainer-reels-in-code). How the skill explains itself, on YouTube: [wide cut](https://youtu.be/c6hUOxt4eXg) and [Short](https://www.youtube.com/shorts/HXAgpEai8pA).
 
-Everything is drawn in code and runs on your Mac: Kokoro for the voice, whisper.cpp for word timing, an HTML canvas, Playwright and ffmpeg. No API keys, no accounts, no editor.
+Everything is drawn in code and runs on your own computer, Windows or macOS: Kokoro for the voice, whisper.cpp for word timing, an HTML canvas, Playwright and ffmpeg. No API keys, no accounts, no editor.
 
 ## How it stays in sync
 
@@ -27,16 +27,29 @@ SCENES.free = () => {
 
 ## Install
 
-You need macOS, Node 18 or newer, ffmpeg and whisper.cpp.
+You need Windows or macOS, Node 18 or newer, ffmpeg, whisper.cpp and Python (for the voice). On Windows you don't need Git Bash or WSL.
+
+macOS:
 
 ```sh
-git clone https://github.com/haiderfarooq3/paper-reel ~/.claude/skills/paper-reel
-cd ~/.claude/skills/paper-reel && npm install && npx playwright install chromium
+git clone https://github.com/haiderfarooq3/paper-reel "$HOME/.claude/skills/paper-reel"
+cd "$HOME/.claude/skills/paper-reel" && npm install && npx playwright install chromium
 brew install ffmpeg whisper-cpp
-~/.claude/skills/paper-reel/bin/reel doctor
+node bin/paper-reel.mjs doctor
 ```
 
-`doctor` checks every piece and prints the exact command for anything missing: the whisper model, a Python with `kokoro-onnx`, and the Kokoro model files.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/haiderfarooq3/paper-reel "$HOME/.claude/skills/paper-reel"
+cd "$HOME/.claude/skills/paper-reel"; npm install; npx playwright install chromium
+winget install Gyan.FFmpeg
+node bin/paper-reel.mjs doctor
+```
+
+For whisper.cpp on Windows, download `whisper-bin-x64.zip` from a build on its [releases page](https://github.com/ggml-org/whisper.cpp/releases), unzip it, and put `whisper-cli.exe` with all its `.dll` files in `.cache\whisper` in your user folder.
+
+`doctor` checks every piece and prints the exact command for anything missing: the whisper model, a Python with `kokoro-onnx`, and the Kokoro model files. The fonts are in the repo. It is tested on Windows 11, and GitHub renders the example on a Mac after every change.
 
 ## Use
 
@@ -46,19 +59,21 @@ Ask Claude Code:
 
 > Make a skill-spotlight reel for this repo, comment keyword REPO.
 
-Claude drafts the script for you to approve, generates the voice, builds one scene per line, checks the frames and exports. Or run the pipeline yourself:
+Claude drafts the script for you to approve, generates the voice, builds one scene per line, checks the frames and exports. Or run the pipeline yourself, from the skill folder. These commands are the same in a macOS terminal and in PowerShell:
 
 ```sh
-REEL=~/.claude/skills/paper-reel/bin/reel
-$REEL new ~/reels/my-reel                  # copy the starter (or: --from khan-skill)
-# edit ~/reels/my-reel/voice/script.json and src/scenes.js
-$REEL voice ~/reels/my-reel                # Kokoro takes + word times
-$REEL still ~/reels/my-reel 2,6,10 look.png
-$REEL check ~/reels/my-reel                # text overlap + determinism
-$REEL export ~/reels/my-reel ~/Desktop/my-reel.mp4
+node bin/paper-reel.mjs new "$HOME/reels/my-reel"
+# edit voice/script.json, src/scenes.js and sources.md in that folder
+node bin/paper-reel.mjs voice "$HOME/reels/my-reel"
+node bin/paper-reel.mjs still "$HOME/reels/my-reel" "2,6,10" "$HOME/reels/look.png"
+node bin/paper-reel.mjs export "$HOME/reels/my-reel" "$HOME/reels/my-reel.mp4"
 ```
 
-An export renders 1080x1920 at 30 fps with a ducked lo-fi bed at about -14 LUFS, in about 30 seconds on an M-series Mac.
+`new` copies the starter; `--from khan-skill` or `--from mohenjo-daro` copies a finished example instead. `export` checks the piece, renders 1080x1920 at 30 fps with the voice over soft music at -14 LUFS, then checks the finished file and prints `CHECK: PASS` or `CHECK: FAIL` with the reason.
+
+The check looks at the text (whole, not on other text, clear of the phone's buttons), the captions against the script, the sources, black or frozen frames, loudness, and the words: nothing about gambling, betting or crypto.
+
+For history and travel stories there is a second set of paper parts, [history.js](styles/paper-reel/history.js): a storyteller instead of the mascot, old streets, wells, mountains and rivers. The worked example is [examples/mohenjo-daro](examples/mohenjo-daro).
 
 [SKILL.md](SKILL.md) is the full reference: the script arc, the scene rules, the kit API and the gotchas. [references/style.md](references/style.md) has the palette and layout grid.
 

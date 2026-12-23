@@ -18,8 +18,9 @@ const PR = {
   purple: '#462b59', plum: '#583656', sky: '#a9cbe0', grey: '#9a968c', greyD: '#5f6068', orange: '#e07a4f',
   brown: '#8a5a33', tan: '#c9a46b', blue: '#3f6fb0', pink: '#e9a3a3',
 };
-const F_HEAD = '"Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif';
-const F_CHIP = 'SuperClarendon, Rockwell, Georgia, serif';
+// Poppins and Besley (both free, OFL) ship in fonts/ and are embedded by build.mjs, so every machine draws the same letters
+const F_HEAD = 'Poppins, "Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif';
+const F_CHIP = 'Besley, SuperClarendon, Rockwell, Georgia, serif';
 const F_CHALK = 'Chalkduster, "Chalkboard SE", "Comic Sans MS", cursive';
 const F_MONO = 'Menlo, "SF Mono", Consolas, monospace';
 
@@ -96,9 +97,9 @@ function prSign(head, o = {}) {
     pp(pR(X, Y, w, h, 14), PR.creamL, { key: 'sign', sb: 18, sy: 9, tex: 0.6, rim: 'rgba(255,255,255,0.6)' });
     ctx.save(); ctx.strokeStyle = PR.navy; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.roundRect(X + 11, Y + 11, w - 22, h - 22, 9); ctx.stroke(); ctx.restore();
     for (const [sx, sy] of [[X + 26, Y + 26], [X + w - 26, Y + 26], [X + 26, Y + h - 26], [X + w - 26, Y + h - 26]]) pp(pE(sx, sy, 7.5, 7.5), '#a3a39d', { key: 'scr' + sx + sy, sb: 2, sy: 1, tex: 0.3 });
-    txt(o.kicker ?? 'SKILL SPOTLIGHT', 0, Y + 46, 22, PR.greenK, { align: 'center', weight: 800, track: 0.5 });
+    txt(o.kicker ?? 'SKILL SPOTLIGHT', 0, Y + 50, 30, PR.greenK, { align: 'center', weight: 800, track: 1 });
     const fs = fitSize(head, w - 90, 66);
-    txt(head, 0, Y + 46 + 22 + fs * 0.86, fs, PR.navy, { align: 'center', weight: 800 });
+    txt(head, 0, Y + 50 + 16 + fs * 0.86, fs, PR.navy, { align: 'center', weight: 800 });
   });
 }
 // ---- the terminal bar: claude spark, a prompt that types on, an orange block cursor
@@ -116,7 +117,7 @@ function prCounter(label, val, x, y, o = {}) {
   withT(x, y, o.rot ?? -0.035, o.s ?? 1, () => {
     pp(pR(-w / 2, -h / 2, w, h, 12), o.fill ?? PR.yellow, { key: 'ctr' + label, sb: 14, sy: 8, tex: 0.5 });
     ctx.save(); ctx.strokeStyle = PR.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(-w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 8); ctx.stroke(); ctx.restore();
-    txt(label, 0, -h / 2 + 52, fitSize(label, w - 50, 25), PR.ink, { align: 'center', weight: 800 });
+    txt(label, 0, -h / 2 + 54, fitSize(label, w - 50, 34), PR.ink, { align: 'center', weight: 800 });
     txt(String(val), 0, h / 2 - 30, o.big ?? 104, PR.ink, { align: 'center', weight: 800 });
   });
 }
@@ -152,28 +153,28 @@ function chipGroups() {
     L.words.forEach((w, i) => {
       g.push(w);
       const end = /[,.:;!?]$/.test(w.w) || g.length >= (CHIP_MAX ?? 3) || i === L.words.length - 1 || (L.words[i + 1].t0 - w.t1 > 0.32);
-      if (end) { CHIP_GROUPS.push(g); g = []; }
+      if (end) { g.line = L; CHIP_GROUPS.push(g); g = []; }
     });
   }
-  CHIP_GROUPS.forEach((g, i) => { g.t0 = g[0].t0 - 0.03; g.t1 = i + 1 < CHIP_GROUPS.length ? CHIP_GROUPS[i + 1][0].t0 - 0.03 : VOICE.duration; });
+  // a caption leaves with its own scene: the next line cuts in 0.1 s before its first word (CUT in head.html), and the last words of the old line must not hang over it
+  CHIP_GROUPS.forEach((g, i) => { const n = CHIP_GROUPS[i + 1]; g.t0 = g[0].t0 - 0.03; g.t1 = !n ? VOICE.duration : n.line !== g.line ? Math.min(n[0].t0 - 0.03, n.line.t0 - 0.1) : n[0].t0 - 0.03; });
   return CHIP_GROUPS;
 }
-var CHIP_MAX = 3, CHIP_Y = 1520, CHIP_X = 70, CHIP_MAXX = 930;
+// captions: the last row sits at CHIP_Y and a second row stacks above it, so a long phrase never slides under the phone's caption and buttons
+var CHIP_MAX = 3, CHIP_Y = 1470, CHIP_X = 70, CHIP_MAXX = 930;
 function prChips() {
   const draw = () => {
     const g = chipGroups().find((q) => TT >= q.t0 && TT < q.t1); if (!g) return;
-    const sz = 70, h = 112; let x = CHIP_X, y = CHIP_Y;
-    g.forEach((w, i) => {
+    const sz = 70, h = 112, words = g.map((w) => ({ w, word: w.w.replace(/^[^\w']+|[^\w']+$/g, '') })).filter((q) => q.word), cws = words.map((q) => Math.min(CHIP_MAXX - CHIP_X, txtW(q.word, sz, { font: F_CHIP, weight: 700 }) + 46));
+    const rowOf = []; { let x = CHIP_X, r = 0; cws.forEach((cw, i) => { if (i && x + cw > CHIP_MAXX) { x = CHIP_X; r++; } rowOf.push({ x, r }); x += cw + 12; }); } const rows = (rowOf.at(-1)?.r ?? 0) + 1;
+    words.forEach(({ w, word }, i) => {
       if (TT < w.t0 - 0.03) return;
-      const word = w.w.replace(/^[^\w']+|[^\w']+$/g, ''); if (!word) return;
-      const cw = txtW(word, sz, { font: F_CHIP, weight: 700 }) + 46;
-      if (x + cw > CHIP_MAXX) { x = CHIP_X; y += h + 14; }
+      const cw = cws[i], x = rowOf[i].x, y = CHIP_Y - (rows - 1 - rowOf[i].r) * (h + 14);
       const R = RNG('chip', word, w.t0), rot = (i % 2 ? 1 : -1) * R.r(0.012, 0.04), s = EZ.back(clamp((TT - w.t0 + 0.03) / 0.16));
       withT(x + cw / 2, y, rot, s, () => {
         pp(pG([[-cw / 2 + R.n(3), -h / 2 + R.n(3)], [cw / 2 + R.n(3), -h / 2 + R.n(3)], [cw / 2 + R.n(3), h / 2 + R.n(3)], [-cw / 2 + R.n(3), h / 2 + R.n(3)]]), PR.chip, { key: 'chip' + word + w.t0, sb: 12, sy: 7, tex: 0.6, rim: 'rgba(255,236,220,0.38)', rw: 3 });
         txt(word, 0, sz * 0.33, sz, PR.chipText, { font: F_CHIP, weight: 700, align: 'center' });
       });
-      x += cw + 12;
     });
   };
   if (DEFER) DEFER.push(draw); else draw();

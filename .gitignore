@@ -2,5 +2,11 @@ node_modules/
 .DS_Store
 frames*/
 renders/
+/out/
+/*.mp4
+/*.srt
+/*.png
+*-sheet.jpg
+local.json
 examples/*/index.html
 templates/*/index.html

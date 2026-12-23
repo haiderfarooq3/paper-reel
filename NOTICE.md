@@ -2,7 +2,9 @@
 
 `kit/` (core.js, morph.js, board.js, score-head.js, score-tail.js) and `tools/` (build, still, tile, textcheck, export, gpu, voice, storyboard) are vendored from **animate** by cth9191 (https://github.com/cth9191/animate), MIT License. `tools/voice.mjs` was changed to skip faster-whisper unless `REEL_FASTER_WHISPER=1` is set.
 
-New in paper-reel: `styles/paper-reel/kit.js`, `tools/kokoro_lines.py`, `tools/align.mjs`, `bin/reel`, `templates/starter`, `examples/khan-skill`.
+New in paper-reel: `styles/paper-reel/kit.js`, `styles/paper-reel/history.js`, `tools/kokoro_lines.py`, `tools/align.mjs`, `tools/check.mjs`, `tools/qa.mjs`, `tools/mix.mjs`, `tools/words.mjs`, `bin/paper-reel.mjs`, `bin/reel`, `templates/starter`, `examples/khan-skill`, `examples/mohenjo-daro`. `tools/build.mjs` and `tools/export.mjs` from animate were changed: fonts are embedded in every piece, the voice, music and effects are mixed separately, and captions are written as an .srt file.
+
+Bundled fonts, under the SIL Open Font License 1.1 (the licence files are next to them in `styles/paper-reel/fonts/`): Poppins, copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins); Besley, copyright 2020 The Besley Project Authors (https://github.com/indestructible-type/Besley).
 
 Third-party runtime pieces, installed separately: Kokoro (kokoro-onnx, Apache-2.0), whisper.cpp (MIT), Playwright (Apache-2.0), ffmpeg.
 

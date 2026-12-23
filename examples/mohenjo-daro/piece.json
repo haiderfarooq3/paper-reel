@@ -1,0 +1,11 @@
+{
+  "name": "mohenjo-daro",
+  "title": "Mohenjo-daro: the city with covered drains",
+  "format": { "width": 1080, "height": 1920, "fps": 30 },
+  "storyFormat": "history voice-cut: hook -> where -> plan -> wells -> drains -> pool -> the mystery -> a question that loops into the hook",
+  "style": "paper-reel",
+  "facts": true,
+  "music": "none",
+  "voice": { "file": "voice/voice.wav", "music": -13 },
+  "review": { "safe": { "top": 120, "bottom": 300, "right": 120 }, "refs": {} }
+}

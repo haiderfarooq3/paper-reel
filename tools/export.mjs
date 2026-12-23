@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { GPU_ARGS, gpuReport } from './gpu.mjs';
+import { mix } from './mix.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -126,6 +127,14 @@ if (!onlyAudio) {
 }
 
 const wavPath = path.join(RENDERS, 'audio.wav');
+{
+  const vj = path.join(ROOT, 'voice.json');
+  if (fs.existsSync(vj)) {
+    const ts = (x) => { const ms = Math.max(0, Math.round(x * 1000)), p = (v, n = 2) => String(v).padStart(n, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
+    const L = JSON.parse(fs.readFileSync(vj, 'utf8')).lines, end = meta.frames / meta.fps;
+    fs.writeFileSync(path.join(RENDERS, 'captions.srt'), L.map((l, i) => `${i + 1}\n${ts(l.t0)} --> ${ts(Math.min(end, i + 1 < L.length ? Math.min(l.t1 + 0.6, L[i + 1].t0 - 0.02) : l.t1 + 0.4))}\n${l.text}\n`).join('\n'));
+  }
+}
 if (!flag('no-audio')) {
   let t0 = Date.now();
   const b64 = await first.evaluate(async () => await window.renderAudioWav());
@@ -150,20 +159,15 @@ if (!flag('no-audio')) {
     r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-ss', String(M.start ?? 0), '-t', String(dur), '-i', track, '-filter_complex', `${chain}[o]`, '-map', '[o]', path.join(RENDERS, 'stem-music.wav')], { stdio: 'inherit' });
     console.log(`music: ${path.basename(track)} from ${M.start ?? 0}s, ${dur.toFixed(2)}s${fs.existsSync(sfx) ? ' + the score\'s sfx stem' : ''}, loudness -14 LUFS -> audio.wav`);
   }
-  // the voice-over on top of whatever the score (or the track) became
+  // the voice-over over the score (or the track): the music ducks under it, the effects don't, then -14 LUFS (tools/mix.mjs)
   const V = PIECE_JSON.voice;
   if (V && V.file) {
-    const vo = path.resolve(ROOT, V.file), dur = meta.frames / meta.fps, mixIn = path.join(RENDERS, 'audio-score.wav');
+    const vo = path.resolve(ROOT, V.file), dur = meta.frames / meta.fps;
     if (!fs.existsSync(vo)) { console.error('voice file not found:', vo, '(run tools/voice.mjs)'); process.exit(1); }
-    fs.copyFileSync(wavPath, mixIn);
-    const graph = `[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=${V.gain ?? 0}dB,apad,asplit=2[v][k];` +
-      `[0:a]aresample=48000,aformat=channel_layouts=stereo,volume=${V.music ?? -14}dB[s];` +
-      `[s][k]sidechaincompress=threshold=0.02:ratio=4:attack=30:release=400[d];` +
-      `[d][v]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[o]`;
-    let r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', mixIn, '-i', vo, '-filter_complex', graph, '-map', '[o]', '-ar', '48000', '-t', String(dur), wavPath], { stdio: 'inherit' });
-    if (r.status !== 0) { console.error('voice mix failed'); process.exit(1); }
-    r = spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', vo, '-af', 'apad', '-ar', '48000', '-ac', '2', '-t', String(dur), path.join(RENDERS, 'stem-voice.wav')], { stdio: 'inherit' });
-    console.log(`voice: ${path.basename(vo)} over the score at ${V.music ?? -14} dB (ducked under the voice), loudness -14 LUFS -> audio.wav (the score alone: audio-score.wav)`);
+    fs.copyFileSync(wavPath, path.join(RENDERS, 'audio-score.wav'));
+    const noMusic = PIECE_JSON.music === 'none', ok = mix({ voice: vo, music: path.join(RENDERS, 'stem-music.wav'), sfx: path.join(RENDERS, 'stem-sfx.wav'), out: wavPath, dur, V, noMusic, noSfx: PIECE_JSON.sfx === false });
+    if (!ok) process.exit(1);
+    spawnSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', vo, '-af', `apad=whole_dur=${dur}`, '-ar', '48000', '-ac', '2', '-t', String(dur), path.join(RENDERS, 'stem-voice.wav')], { stdio: 'inherit' });
   }
 }
 await browser.close();

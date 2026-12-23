@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# reel — the paper-reel pipeline in one command. Free and local: Kokoro voice, whisper.cpp timing, canvas + Playwright + ffmpeg.
+# reel: the paper-reel pipeline in one command. Free and local: Kokoro voice, whisper.cpp timing, canvas + Playwright + ffmpeg.
 #   reel doctor                              check every dependency, print the fix for anything missing
 #   reel new <piece-dir> [--from khan-skill] copy the starter (or an example) into <piece-dir>
 #   reel voice <piece> [--voice am_michael] [--speed 1.32] [--only id1,id2] [--say]
 #                                            one Kokoro take per script line -> voice.wav + word times (--say: macOS voice)
 #   reel build <piece>                       assemble index.html (style + kit + scenes + VOICE)
 #   reel still <piece> <t1,t2,..> <out.png> [--scale 0.4]   render frames to look at
-#   reel check <piece>                       text overlap / safe-zone check + determinism
-#   reel export <piece> [out.mp4]            render the MP4 (-14 LUFS), copy it to out.mp4, delete the frame cache
+#   reel check <piece> [video.mp4]           ends in CHECK: PASS or CHECK: FAIL (runs bin/paper-reel.mjs)
+#   reel export <piece> [out.mp4]            check the piece, render the MP4 (-14 LUFS), check the file (runs bin/paper-reel.mjs)
 set -euo pipefail
 SKILL="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -32,7 +32,7 @@ case "$cmd" in
     c "whisper model"       "test -f '$WHISPER_MODEL'" "mkdir -p ~/.cache/whisper && curl -L -o ~/.cache/whisper/ggml-base.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin"
     c "kokoro python ($KOKORO_PY)" "'$KOKORO_PY' -c 'import kokoro_onnx, soundfile, espeakng_loader'" "python3 -m venv ~/.venvs/kokoro && ~/.venvs/kokoro/bin/pip install kokoro-onnx soundfile (or set KOKORO_PY to a python that has them)"
     c "kokoro model"        "test -f '$KOKORO_DIR/models/kokoro-v1.0.onnx' -a -f '$KOKORO_DIR/voices/voices-v1.0.bin'" "mkdir -p $KOKORO_DIR/models $KOKORO_DIR/voices && curl -L -o $KOKORO_DIR/models/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx && curl -L -o $KOKORO_DIR/voices/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
-    c "fonts (SuperClarendon, Avenir Next, Chalkduster)" "ls /System/Library/Fonts/Supplemental/SuperClarendon.ttc /System/Library/Fonts/Avenir\ Next.ttc /System/Library/Fonts/Supplemental/Chalkduster.ttf" "macOS system fonts; on other systems the kit falls back to Rockwell/Georgia, Helvetica/Arial"
+    c "fonts (Poppins, Besley: in the skill)" "ls '$SKILL'/styles/paper-reel/fonts/*.ttf" "copy them back into styles/paper-reel/fonts/"
     [ $ok = 1 ] && echo "all good" || { echo "fix the MISSING lines above"; exit 1; } ;;
   new)
     dest="${1:?usage: reel new <piece-dir> [--from khan-skill]}"; shift; from="templates/starter"
@@ -46,12 +46,7 @@ case "$cmd" in
     node "$T/align.mjs" "$p" ;;
   build) node "$T/build.mjs" "${1:?piece}" ;;
   still) p="${1:?piece}"; ts="${2:?times}"; out="${3:?out.png}"; shift 3; node "$T/build.mjs" "$p" >/dev/null && node "$T/still.mjs" "$p" "$ts" "$out" --scale "${2:-0.4}" ;;
-  check) p="${1:?piece}"; node "$T/build.mjs" "$p" >/dev/null; node "$T/textcheck.mjs" "$p" | tail -12; node "$T/tile.mjs" "$p" "/tmp/reel-tile.png" 30 300 600 | grep -i determin ;;
-  export)
-    p="${1:?piece}"; out="${2:-}"; node "$T/build.mjs" "$p" >/dev/null
-    node "$T/export.mjs" "$p" --workers "${WORKERS:-6}" --no-captions | grep -E "written|wrote|voice:|error|Error" || true
-    rm -rf "$p/frames"
-    [ -n "$out" ] && cp "$p/renders/final.mp4" "$out" && echo "-> $out"
-    ffmpeg -nostats -i "$p/renders/final.mp4" -af ebur128=framelog=quiet -f null - 2>&1 | grep -E "^\s+I:" || true ;;
-  *) sed -n '2,12p' "$0" ;;
+  check) exec node "$SKILL/bin/paper-reel.mjs" check "$@" ;;
+  export) exec node "$SKILL/bin/paper-reel.mjs" export "$@" ;;
+  *) sed -n '2,10p' "$0" ;;
 esac
