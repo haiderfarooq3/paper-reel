@@ -179,7 +179,9 @@ if (!flag('no-mux') && !onlyAudio && full) {
     '-framerate', String(meta.fps), '-i', path.join(FR, 'f%04d.png'),
     // sound at 320k without noise substitution: at 192k ffmpeg's AAC could push a clean mix over the true-peak limit
     ...(fs.existsSync(wavPath) && !flag('no-audio') ? ['-i', wavPath, '-map', '0:v:0', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '320k', '-aac_pns', '0'] : ['-map', '0:v:0']),
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-pix_fmt', 'yuv420p', '-r', String(meta.fps),
+    // the frames are RGB pictures: convert them with the HD (BT.709) matrix and tag the file, or players show slightly wrong colours
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-r', String(meta.fps),
     '-frames:v', String(meta.frames), '-movflags', '+faststart', out];
   const r = spawnSync('ffmpeg', args, { stdio: 'inherit' });
   if (r.status !== 0) { console.error('ffmpeg failed'); process.exit(1); }
