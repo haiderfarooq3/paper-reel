@@ -8,6 +8,8 @@ A Claude Code skill that makes faceless 9:16 explainer reels in a cut-paper styl
 
 Write-up: [paper-reel: a free Claude Code skill that draws cut-paper explainer reels from one prompt](https://haiderfarooq.dev/blog/paper-reel-explainer-reels-in-code). How the skill explains itself, on YouTube: [wide cut](https://youtu.be/c6hUOxt4eXg) and [Short](https://www.youtube.com/shorts/HXAgpEai8pA).
 
+Want one made for your product or channel instead? [Pick a style and say what it's for](https://haiderfarooq.dev/content?style=paper-reel#start).
+
 Everything is drawn in code and runs on your own computer, Windows or macOS: Phonon for the voice (or Kokoro), whisper.cpp for word timing, an HTML canvas, Playwright and ffmpeg. No API keys, no accounts, no editor.
 
 ## How it stays in sync
